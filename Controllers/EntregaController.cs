@@ -23,9 +23,9 @@ public class EntregaController : ControllerBase
     [ProducesResponseType(typeof(EntregaResponseDTO), 201)]
     [ProducesResponseType(typeof(ErroDTO), 400)]
     [ProducesResponseType(typeof(ErroDTO), 404)]
-    public ActionResult<EntregaResponseDTO> Criar(EntregaRequestDTO dto)
+    public async Task<ActionResult<EntregaResponseDTO>> Criar(EntregaRequestDTO dto)
     {
-        return StatusCode(201, _service.Criar(dto));
+        return StatusCode(201, await _service.Criar(dto));
     }
 
     [HttpGet("{id}")]
@@ -34,6 +34,16 @@ public class EntregaController : ControllerBase
     public EntregaResponseDTO BuscarPorId(long id)
     {
         return _service.BuscarPorId(id);
+    }
+
+    /// <summary>Ficha de destino: a entrega do banco junto com o endereço oficial do CEP, vindo do ViaCEP (carta C1).</summary>
+    /// <remarks>Se o ViaCEP demorar ou falhar, responde 200 mesmo assim, só com os dados do banco, e "situacaoConsulta" = INDISPONIVEL.</remarks>
+    [HttpGet("{id}/destino")]
+    [ProducesResponseType(typeof(DestinoEntregaResponseDTO), 200)]
+    [ProducesResponseType(typeof(ErroDTO), 404)]
+    public async Task<DestinoEntregaResponseDTO> ConsultarDestino(long id)
+    {
+        return await _service.ConsultarDestino(id);
     }
 
     [HttpPut("{id}/concluir")]

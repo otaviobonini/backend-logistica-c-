@@ -30,6 +30,11 @@ namespace Logistica_API.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("CepDestino")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("cep_destino");
+
                     b.Property<DateOnly?>("DataConclusao")
                         .HasColumnType("date")
                         .HasColumnName("data_conclusao");

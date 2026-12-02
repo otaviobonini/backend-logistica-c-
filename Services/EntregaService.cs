@@ -1,3 +1,5 @@
+using System.Globalization;
+using Logistica_API.Clients;
 using Logistica_API.Dtos;
 using Logistica_API.Mappers;
 using Logistica_API.Models;
@@ -6,7 +8,8 @@ using Logistica_API.Repositories;
 namespace Logistica_API.Services;
 
 // CAMADA: Service
-// RESPONSABILIDADE: regras de negócio das entregas: R1 (capacidade), R2 (CNH válida) e R3 (veículo livre).
+// RESPONSABILIDADE: regras de negócio das entregas: R1 (capacidade), R2 (CNH válida), R3 (veículo livre)
+// e R4 (CEP de destino existe, conferido no ViaCEP). Também monta a ficha de destino (carta C1).
 // SITUAÇÃO: implementado.
 public class EntregaService
 {
@@ -14,17 +17,22 @@ public class EntregaService
     private readonly VeiculoRepository _veiculoRepository;
     private readonly MotoristaRepository _motoristaRepository;
     private readonly EntregaMapper _mapper;
+    private readonly ViaCepClient _viaCep;
+    private readonly ILogger<EntregaService> _logger;
 
     public EntregaService(EntregaRepository repository, VeiculoRepository veiculoRepository,
-        MotoristaRepository motoristaRepository, EntregaMapper mapper)
+        MotoristaRepository motoristaRepository, EntregaMapper mapper, ViaCepClient viaCep,
+        ILogger<EntregaService> logger)
     {
         _repository = repository;
         _veiculoRepository = veiculoRepository;
         _motoristaRepository = motoristaRepository;
         _mapper = mapper;
+        _viaCep = viaCep;
+        _logger = logger;
     }
 
-    public EntregaResponseDTO Criar(EntregaRequestDTO dto)
+    public async Task<EntregaResponseDTO> Criar(EntregaRequestDTO dto)
     {
         Veiculo veiculo = _veiculoRepository.BuscarPorId(dto.VeiculoId.Value);
         if (veiculo == null)
@@ -58,8 +66,15 @@ public class EntregaService
         }
 
         Entrega entrega = _mapper.ParaEntidade(dto, veiculo, motorista);
+
+        if (entrega.CepDestino != null)
+        {
+            await ConferirCep(entrega.CepDestino);
+        }
+
         entrega.DataSaida = hoje;
         Entrega salva = _repository.Salvar(entrega);
+
         return _mapper.ParaResposta(salva);
     }
 
@@ -80,6 +95,53 @@ public class EntregaService
         entrega.DataConclusao = DateOnly.FromDateTime(DateTime.Today);
         _repository.SalvarAlteracoes();
         return _mapper.ParaResposta(entrega);
+    }
+
+    // Carta C1: junta a entrega do banco com o endereço oficial do CEP, vindo do ViaCEP.
+    // Se o ViaCEP falhar, a rota responde 200 mesmo assim, só com os dados do banco.
+    public async Task<DestinoEntregaResponseDTO> ConsultarDestino(long id)
+    {
+        Entrega entrega = BuscarEntrega(id);
+
+        ResultadoConsultaCep consulta = entrega.CepDestino == null
+            ? ResultadoConsultaCep.SemCep()
+            : await _viaCep.Consultar(entrega.CepDestino);
+
+        bool? cidadeConfere = null;
+        if (consulta.Endereco != null)
+        {
+            cidadeConfere = Contem(entrega.Destino, consulta.Endereco.Cidade);
+        }
+
+        return _mapper.ParaDestino(entrega, consulta, cidadeConfere);
+    }
+
+    // R4: um CEP que o ViaCEP diz que não existe barra a entrega. Se o ViaCEP estiver fora do ar,
+    // a entrega não fica parada esperando: é registrada e o caso vai para o log.
+    private async Task ConferirCep(string cep)
+    {
+        ResultadoConsultaCep consulta = await _viaCep.Consultar(cep);
+
+        if (consulta.Situacao == ResultadoConsultaCep.CEP_NAO_ENCONTRADO)
+        {
+            throw new RegraDeNegocioException("R4: o CEP de destino " + cep + " não existe (conferido no ViaCEP)");
+        }
+
+        if (consulta.Situacao == ResultadoConsultaCep.INDISPONIVEL)
+        {
+            _logger.LogWarning("R4 não conferida: ViaCEP indisponível; entrega registrada com o CEP {Cep} sem checagem", cep);
+        }
+    }
+
+    private static bool Contem(string texto, string trecho)
+    {
+        if (string.IsNullOrWhiteSpace(texto) || string.IsNullOrWhiteSpace(trecho))
+        {
+            return false;
+        }
+        // Ignora maiúsculas e acentos: "criciuma" confere com "Criciúma".
+        return CultureInfo.InvariantCulture.CompareInfo.IndexOf(texto, trecho,
+            CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
     }
 
     private Entrega BuscarEntrega(long id)

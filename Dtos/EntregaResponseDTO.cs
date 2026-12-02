@@ -8,6 +8,7 @@ public class EntregaResponseDTO
     public long Id { get; set; }
     public string Descricao { get; set; }
     public string Destino { get; set; }
+    public string CepDestino { get; set; }
     public decimal PesoKg { get; set; }
     public DateOnly DataSaida { get; set; }
     public DateOnly? DataConclusao { get; set; }

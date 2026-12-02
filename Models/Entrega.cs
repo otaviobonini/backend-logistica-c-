@@ -23,6 +23,11 @@ public class Entrega
     [Column("destino")]
     public string Destino { get; set; }
 
+    // Só os 8 dígitos, sem hífen. Opcional; quando vem, é conferido no ViaCEP (R4).
+    [MaxLength(8)]
+    [Column("cep_destino")]
+    public string CepDestino { get; set; }
+
     [Column("peso_kg", TypeName = "numeric(10,2)")]
     public decimal PesoKg { get; set; }
 

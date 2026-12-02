@@ -1,3 +1,5 @@
+using System.Reflection;
+using Logistica_API.Clients;
 using Logistica_API.Controllers;
 using Logistica_API.Mappers;
 using Logistica_API.Repositories;
@@ -22,16 +24,28 @@ builder.Services.AddScoped<VeiculoService>();
 builder.Services.AddScoped<MotoristaService>();
 builder.Services.AddScoped<EntregaService>();
 
+// Carta C1 (Elo Externo): cliente HTTP do ViaCEP, com endereço e tempo máximo de espera do appsettings.json.
+builder.Services.AddHttpClient<ViaCepClient>(cliente =>
+{
+    cliente.BaseAddress = new Uri(builder.Configuration["ViaCep:UrlBase"]);
+    cliente.Timeout = TimeSpan.FromSeconds(builder.Configuration.GetValue<int>("ViaCep:TimeoutSegundos"));
+});
+
 builder.Services.AddControllers(opcoes => opcoes.Filters.Add<ApiExceptionFilter>())
     .ConfigureApiBehaviorOptions(opcoes => opcoes.InvalidModelStateResponseFactory = ApiExceptionFilter.TratarValidacao);
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(opcoes => opcoes.SwaggerDoc("v1", new OpenApiInfo
+builder.Services.AddSwaggerGen(opcoes =>
 {
-    Title = "Logística API",
-    Version = "Etapa 1",
-    Description = "API para uma transportadora controlar veículos, motoristas e entregas, com as regras R1, R2 e R3."
-}));
+    opcoes.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "Logística API",
+        Version = "Projeto Final",
+        Description = "API para uma transportadora controlar veículos, motoristas e entregas, com as regras R1 a R4. "
+            + "Carta C1: CEP de destino conferido no ViaCEP."
+    });
+    opcoes.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, Assembly.GetExecutingAssembly().GetName().Name + ".xml"));
+});
 
 var app = builder.Build();
 

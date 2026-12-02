@@ -15,6 +15,9 @@ public class EntregaRequestDTO
     [StringLength(255, ErrorMessage = "Destino tem no máximo 255 caracteres")]
     public string Destino { get; set; }
 
+    [RegularExpression(@"^\d{5}-?\d{3}$", ErrorMessage = "CEP de destino deve ter 8 dígitos, com ou sem hífen (ex.: 88801-500)")]
+    public string CepDestino { get; set; }
+
     [Range(0.01, 99999999.99, ErrorMessage = "Peso deve ser maior que zero")]
     public decimal PesoKg { get; set; }
 
