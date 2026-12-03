@@ -30,6 +30,11 @@ public class EntregaRepository
             .FirstOrDefault(e => e.Id == id);
     }
 
+    public bool Existe(long id)
+    {
+        return _contexto.Entregas.Any(e => e.Id == id);
+    }
+
     public bool ExisteEmAndamentoParaVeiculo(long veiculoId)
     {
         return _contexto.Entregas.Any(e => e.VeiculoId == veiculoId && e.DataConclusao == null);

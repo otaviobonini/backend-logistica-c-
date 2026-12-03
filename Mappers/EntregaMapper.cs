@@ -1,11 +1,13 @@
 using Logistica_API.Clients;
 using Logistica_API.Dtos;
+using Logistica_API.Mensageria;
 using Logistica_API.Models;
 
 namespace Logistica_API.Mappers;
 
 // CAMADA: Mapper
-// RESPONSABILIDADE: converter DTO em Entrega e Entrega em DTO, e montar a ficha de destino (carta C1).
+// RESPONSABILIDADE: converter DTO em Entrega e Entrega em DTO, na ficha de destino (carta C1)
+// e no evento EntregaCriada que vai para o RabbitMQ (carta bônus).
 // SITUAÇÃO: implementado.
 public class EntregaMapper
 {
@@ -65,6 +67,24 @@ public class EntregaMapper
             SituacaoConsulta = consulta.Situacao,
             MensagemConsulta = consulta.Mensagem,
             Resumo = MontarResumo(entrega, consulta.Endereco)
+        };
+    }
+
+    public EntregaCriadaEvento ParaEvento(Entrega entrega)
+    {
+        return new EntregaCriadaEvento
+        {
+            EntregaId = entrega.Id,
+            Descricao = entrega.Descricao,
+            PesoKg = entrega.PesoKg,
+            DataSaida = entrega.DataSaida,
+            VeiculoId = entrega.Veiculo.Id,
+            PlacaVeiculo = entrega.Veiculo.Placa,
+            CapacidadeKg = entrega.Veiculo.CapacidadeKg,
+            MotoristaId = entrega.Motorista.Id,
+            NomeMotorista = entrega.Motorista.Nome,
+            ValidadeCnh = entrega.Motorista.ValidadeCnh,
+            OcorridoEm = DateTime.UtcNow
         };
     }
 

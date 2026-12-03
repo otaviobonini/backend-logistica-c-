@@ -13,10 +13,12 @@ namespace Logistica_API.Controllers;
 public class EntregaController : ControllerBase
 {
     private readonly EntregaService _service;
+    private readonly AlertaService _alertaService;
 
-    public EntregaController(EntregaService service)
+    public EntregaController(EntregaService service, AlertaService alertaService)
     {
         _service = service;
+        _alertaService = alertaService;
     }
 
     [HttpPost]
@@ -44,6 +46,15 @@ public class EntregaController : ControllerBase
     public async Task<DestinoEntregaResponseDTO> ConsultarDestino(long id)
     {
         return await _service.ConsultarDestino(id);
+    }
+
+    /// <summary>Alertas gerados pelo consumer do RabbitMQ para esta entrega (carta bônus).</summary>
+    [HttpGet("{id}/alertas")]
+    [ProducesResponseType(typeof(List<AlertaResponseDTO>), 200)]
+    [ProducesResponseType(typeof(ErroDTO), 404)]
+    public List<AlertaResponseDTO> ListarAlertas(long id)
+    {
+        return _alertaService.ListarDaEntrega(id);
     }
 
     [HttpPut("{id}/concluir")]

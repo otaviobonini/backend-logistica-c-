@@ -15,4 +15,5 @@ public class AppDbContext : DbContext
     public DbSet<Veiculo> Veiculos { get; set; }
     public DbSet<Motorista> Motoristas { get; set; }
     public DbSet<Entrega> Entregas { get; set; }
+    public DbSet<Alerta> Alertas { get; set; }
 }

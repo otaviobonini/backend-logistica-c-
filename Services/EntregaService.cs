@@ -2,6 +2,7 @@ using System.Globalization;
 using Logistica_API.Clients;
 using Logistica_API.Dtos;
 using Logistica_API.Mappers;
+using Logistica_API.Mensageria;
 using Logistica_API.Models;
 using Logistica_API.Repositories;
 
@@ -9,7 +10,8 @@ namespace Logistica_API.Services;
 
 // CAMADA: Service
 // RESPONSABILIDADE: regras de negócio das entregas: R1 (capacidade), R2 (CNH válida), R3 (veículo livre)
-// e R4 (CEP de destino existe, conferido no ViaCEP). Também monta a ficha de destino (carta C1).
+// e R4 (CEP de destino existe, conferido no ViaCEP). Também monta a ficha de destino (carta C1)
+// e avisa a fila do RabbitMQ que uma entrega saiu (carta bônus C★).
 // SITUAÇÃO: implementado.
 public class EntregaService
 {
@@ -18,17 +20,19 @@ public class EntregaService
     private readonly MotoristaRepository _motoristaRepository;
     private readonly EntregaMapper _mapper;
     private readonly ViaCepClient _viaCep;
+    private readonly PublicadorDeEventos _publicador;
     private readonly ILogger<EntregaService> _logger;
 
     public EntregaService(EntregaRepository repository, VeiculoRepository veiculoRepository,
         MotoristaRepository motoristaRepository, EntregaMapper mapper, ViaCepClient viaCep,
-        ILogger<EntregaService> logger)
+        PublicadorDeEventos publicador, ILogger<EntregaService> logger)
     {
         _repository = repository;
         _veiculoRepository = veiculoRepository;
         _motoristaRepository = motoristaRepository;
         _mapper = mapper;
         _viaCep = viaCep;
+        _publicador = publicador;
         _logger = logger;
     }
 
@@ -74,6 +78,10 @@ public class EntregaService
 
         entrega.DataSaida = hoje;
         Entrega salva = _repository.Salvar(entrega);
+
+        // Carta bônus: avisa a fila e responde na hora. Se o RabbitMQ estiver fora, a entrega já foi salva
+        // e a resposta continua sendo 201; o publicador só registra um WARN no log.
+        _publicador.PublicarEntregaCriada(_mapper.ParaEvento(salva));
 
         return _mapper.ParaResposta(salva);
     }

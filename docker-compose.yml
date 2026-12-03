@@ -18,5 +18,24 @@ services:
       timeout: 5s
       retries: 5
 
+  # Carta bônus: broker de mensagens. Painel em http://localhost:15672 (usuário e senha: logistica).
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: logistica-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: logistica
+      RABBITMQ_DEFAULT_PASS: logistica
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 volumes:
   postgres_data:
+  rabbitmq_data:

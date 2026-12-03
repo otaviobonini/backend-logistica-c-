@@ -21,6 +21,42 @@ namespace Logistica_API.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Logistica_API.Models.Alerta", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<long>("EntregaId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("entrega_id");
+
+                    b.Property<string>("Mensagem")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("mensagem");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("tipo");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntregaId");
+
+                    b.ToTable("alertas");
+                });
+
             modelBuilder.Entity("Logistica_API.Models.Entrega", b =>
                 {
                     b.Property<long>("Id")
@@ -134,6 +170,17 @@ namespace Logistica_API.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("veiculos");
+                });
+
+            modelBuilder.Entity("Logistica_API.Models.Alerta", b =>
+                {
+                    b.HasOne("Logistica_API.Models.Entrega", "Entrega")
+                        .WithMany()
+                        .HasForeignKey("EntregaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Entrega");
                 });
 
             modelBuilder.Entity("Logistica_API.Models.Entrega", b =>
