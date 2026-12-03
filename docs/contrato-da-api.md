@@ -36,10 +36,17 @@ A coluna **Funciona** diz se a rota já responde nesta etapa.
 ### Entregas
 
 | Verbo | Caminho | O que faz | Entrada | Saída | Sucesso | Erros | Funciona |
-| `POST` | `/entregas` | Registra a saída de uma entrega (R1, R2 e R3) | `EntregaRequestDTO` | `EntregaResponseDTO` | `201` | `400`, `404` | sim |
+| `POST` | `/entregas` | Registra a saída de uma entrega (R1 a R4) e publica `EntregaCriada` no RabbitMQ | `EntregaRequestDTO` | `EntregaResponseDTO` | `201` | `400`, `404` | sim |
 | `GET` | `/entregas/{id}` | Busca uma entrega | Nenhuma | `EntregaResponseDTO` | `200` | `404` | sim |
 | `PUT` | `/entregas/{id}/concluir` | Conclui a entrega e libera o veículo (R3) | Nenhuma | `EntregaResponseDTO` | `200` | `400`, `404` | sim |
 | `GET` | `/entregas` | Lista as entregas | Nenhuma | lista de `EntregaResponseDTO` | `200` | Nenhum | não |
+| `GET` | `/entregas/{id}/destino` | Ficha de destino com o endereço do ViaCEP (carta C1) | Nenhuma | `DestinoEntregaResponseDTO` | `200` | `404` | sim |
+| `GET` | `/entregas/{id}/alertas` | Alertas da entrega (carta bônus) | Nenhuma | lista de `AlertaResponseDTO` | `200` | `404` | sim |
+
+### Alertas
+
+| Verbo | Caminho | O que faz | Entrada | Saída | Sucesso | Erros | Funciona |
+| `GET` | `/alertas` | Lista todos os alertas, do mais novo para o mais antigo | Nenhuma | lista de `AlertaResponseDTO` | `200` | Nenhum | sim |
 
 ## DTOs
 
@@ -50,8 +57,11 @@ O cliente nunca envia `id` nem os campos que a API decide (como `dataSaida`).
 | `VeiculoResponseDTO` | saída | `id`, `placa`, `modelo`, `capacidadeKg` | Nenhuma |
 | `MotoristaRequestDTO` | entrada | `nome`, `cnh`, `validadeCnh` | os três obrigatórios |
 | `MotoristaResponseDTO` | saída | `id`, `nome`, `cnh`, `validadeCnh` | Nenhuma |
-| `EntregaRequestDTO` | entrada | `descricao`, `destino`, `pesoKg`, `veiculoId`, `motoristaId` | `descricao`, `destino`, `veiculoId` e `motoristaId` obrigatórios; `pesoKg` maior que zero |
-| `EntregaResponseDTO` | saída | `id`, `descricao`, `destino`, `pesoKg`, `dataSaida`, `dataConclusao`, `emAndamento`, `veiculo`, `motorista` | Nenhuma |
+| `EntregaRequestDTO` | entrada | `descricao`, `destino`, `cepDestino`, `pesoKg`, `veiculoId`, `motoristaId` | `descricao`, `destino`, `veiculoId` e `motoristaId` obrigatórios; `pesoKg` maior que zero; `cepDestino` opcional, com 8 dígitos (com ou sem hífen) |
+| `EntregaResponseDTO` | saída | `id`, `descricao`, `destino`, `cepDestino`, `pesoKg`, `dataSaida`, `dataConclusao`, `emAndamento`, `veiculo`, `motorista` | Nenhuma |
+| `DestinoEntregaResponseDTO` | saída | `entregaId`, `descricao`, `pesoKg`, `emAndamento`, `placaVeiculo`, `nomeMotorista`, `destinoCadastrado`, `cepDestino`, `enderecoOficial`, `cidadeConfere`, `situacaoConsulta`, `mensagemConsulta`, `resumo` | Nenhuma |
+| `EnderecoDTO` | saída | `cep`, `logradouro`, `bairro`, `cidade`, `uf`, `ddd` | Nenhuma |
+| `AlertaResponseDTO` | saída | `id`, `entregaId`, `tipo`, `mensagem`, `criadoEm` | Nenhuma |
 
 ## Exemplos
 
@@ -135,6 +145,10 @@ Resposta, `201 Created`:
 
 Não tem corpo. Responde `200` com a mesma entrega, agora com `dataConclusao` preenchida e `emAndamento` falso.
 
+### `GET /entregas/1/destino` e `GET /entregas/1/alertas`
+
+Os exemplos completos estão no README, nas seções da carta C1 e da carta bônus.
+
 ## Erros
 
 Todo erro sai no mesmo formato. Exemplo de `GET /veiculos/999`:
@@ -154,5 +168,5 @@ No `400` de validação, a lista `campos` traz um item por campo inválido, por 
 
 | Status | Quando acontece |
 | `400` | JSON ilegível, data fora do formato ou campo inválido |
-| `400` | Regra de negócio violada: a mensagem começa com R1, R2 ou R3 e explica a regra |
+| `400` | Regra de negócio violada: a mensagem começa com R1, R2, R3 ou R4 e explica a regra |
 | `404` | Id de veículo, motorista ou entrega que não existe |
